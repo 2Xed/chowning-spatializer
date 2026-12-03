@@ -41,7 +41,6 @@ const PREVIEW_BPM = 120;
 let simPhase = 0;
 let simLast = 0;
 const animTask = new Task(function () { mgraphics.redraw(); });
-let animOn = false;
 
 // macchie del riverbero: quante sono e quanto lentamente derivano (rad/s)
 const BLOBS = 10;
@@ -94,7 +93,8 @@ const C = {
 function geom() {
 	const w = mgraphics.size[0];
 	const h = mgraphics.size[1];
-	return { w: w, h: h, cx: w * 0.5, cy: h * 0.5, R: Math.min(w, h) * 0.5 - 4 };
+	// margine di 10 px: negli angoli restano liberi i valori (distanza, aria, azimut, Doppler)
+	return { w: w, h: h, cx: w * 0.5, cy: h * 0.5, R: Math.min(w, h) * 0.5 - 10 };
 }
 
 // --- DISTANZA -> FRAZIONE DEL RAGGIO ---
@@ -496,15 +496,15 @@ function rate(v) { p.rate = v; }
 function sync_beats(v) { p.sync_beats = Math.max(v, 0.0625); }
 
 // --- TIMER DELL'ANTEPRIMA: ridisegna a 30 fps solo ad audio fermo con l'orbita accesa ---
+// si guarda lo stato vero del Task (running), non un flag: se il Task si ferma da solo
+// riparte al primo ridisegno invece di restare bloccato
 function setPreview(on) {
-	if (on && !animOn) {
+	if (on && !animTask.running) {
 		animTask.interval = 33;
 		animTask.repeat();
-		animOn = true;
 	}
-	else if (!on && animOn) {
+	else if (!on && animTask.running) {
 		animTask.cancel();
-		animOn = false;
 	}
 }
 function direction(v) { p.direction = v; mgraphics.redraw(); }
