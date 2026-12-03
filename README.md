@@ -18,7 +18,7 @@ moved along circular orbits, either free running or locked to the Live transport
 | Angle: energy ratio between the pair, **linear** (θ/θmax) or **tangent** ((1 + tan(θ − θmax/2)) / 2), amplitudes summing to 1 (Fig. 6) | `Pan Law`: Tangent (default), Linear, plus Sin/Cos (equal power) as a modern option. |
 | Doppler: "scale the unit distance L to some distance in feet" and shift frequency with dD/dt | Variable delay line driven by D·L / c (c = 343.4 m/s). `Room Size` sets L in meters; the paper uses 20 ft ≈ 6.1 m. |
 | Reverberators shared by several sources, after the adders (Fig. 7) | The reverb send leaves on outputs 3-4 towards a Return track, so many instances can share one reverb. |
-| Moving sources drawn with a CRT and an arm; a geometric circular path (Fig. 2) | XY display (drag), circular orbit around the chosen position, clockwise by default as in Fig. 2 (an arrow on the orbit shows the direction). Orbit points are plotted at a constant rate like the paper's CRT, so their spacing shows the speed. |
+| Moving sources drawn with a CRT and an arm; a geometric circular path (Fig. 2) | XY display (drag), circular orbit around the chosen position, clockwise by default as in Fig. 2 (an arrow travels along the orbit, ahead of the source, at the orbit speed). Orbit points are plotted at a constant rate like the paper's CRT, so their spacing shows the speed. |
 
 ### Stereo version
 
@@ -78,7 +78,10 @@ Push banks: **Space**, **Motion**, **Output** (the same three sections as the de
 * A warm gray veil shows the air absorption: it thickens towards the edge, ring by ring, as much as a source at
   that distance would be low-passed (it starts where the cutoff falls below about 16 kHz, so it also follows
   `Room Size`). The source dot fades from orange to dull amber, and the top-right readout shows the current `Air` cutoff.
-* With the audio off (in Max) the display shows the position set by the controls.
+* An arrow travels along the orbit just ahead of the source, showing direction and speed. On very small orbits it runs
+  on a small guide circle around the orbit center.
+* With the audio off (in Max) the display shows the position set by the controls and previews the orbit: free at
+  `Orbit Rate`, synced at 120 BPM. With the audio on, the display follows the engine and Live's transport.
 * The bottom-right readout shows the current Doppler shift in semitones.
 
 ---
@@ -98,11 +101,13 @@ Push banks: **Space**, **Motion**, **Output** (the same three sections as the de
    Validated on Windows 11 / Ableton Live 12.3 (Max 9).
 2. Insert `chowning_spatializer.amxd` on a track. Under *Reverb Send*, select a Return track that has a
    reverb at 100% wet. Set its pre-delay to 0 ms if you want to stay close to the paper.
-3. For a release, freeze the device (snowflake button in the Max editor) so that `chowning_simulation.gendsp`,
-   `chowning_pad.js`, the two `orbit_*.svg` icons and the routing files are embedded.
+3. The device is frozen: `chowning_simulation.gendsp`, `chowning_pad.js`, the icons and the routing files are
+   embedded, so `chowning_spatializer.amxd` also works on its own. The other files in the repository are the sources.
+   To change them, unfreeze the device in the Max editor (snowflake button), edit, then freeze it again.
 
 ## Files
 
+* `chowning_spatializer.amxd`: the device (frozen, with everything below embedded).
 * `chowning_simulation.gendsp`: the engine (gen~ codebox).
 * `chowning_pad.js`: the XY display (v8ui).
 * `orbit_cw.svg`, `orbit_ccw.svg`: icons of the Orbit Direction switch.

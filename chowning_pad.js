@@ -3,7 +3,8 @@
 // disegna lo spazio d'ascolto del paper: confine D = 1, CH2/CH1 davanti a -45/+45 gradi,
 // raggio logaritmico fino a D = 100. la traccia e' campionata a passo costante come il CRT
 // del paper: punti piu' radi = sorgente piu' veloce.
-// messaggi: azimuth, distance, width, radius, motion, direction, unit_l, reverb, air (parametri); px, py, pitch (dal gen~)
+// messaggi: azimuth, distance, width, radius, motion, direction, rate, sync_beats, unit_l, reverb, air (parametri);
+// px, py, pitch (dal gen~). ad audio fermo l'orbita gira in anteprima (vedi PREVIEW_BPM)
 // uscita: azimuth <gradi> e distance <L> trascinando, radius <L> trascinando con shift,
 // doppio click = sorgente davanti a 2 L (la partenza della Fig. 1)
 // nel device L si chiama Room Size e le distanze si leggono come multipli (x) della stanza
@@ -25,7 +26,22 @@ const R_IN = 0.18;
 const RINGS = [2, 5, 10, 20, 50];
 
 // ultimi valori dei parametri
-const p = { azimuth: 0, distance: 2, width: 0, radius: 2, motion: 0, direction: 0, unit_l: 6.1, reverb: 50, air: 0 };
+const p = {
+	azimuth: 0, distance: 2, width: 0, radius: 2, motion: 0, direction: 0, rate: 0.5, sync_beats: 4,
+	unit_l: 6.1, reverb: 50, air: 0
+};
+
+// orbita: la freccia viaggia ARROW_LEAD radianti davanti alla sorgente; sotto ARROW_MIN_PX di raggio
+// sullo schermo la freccia gira su un cerchietto guida di quel raggio
+const ARROW_LEAD = 0.6;
+const ARROW_MIN_PX = 10;
+
+// anteprima dell'orbita ad audio fermo (in Max): fase integrata come nel gen~, a tempo con PREVIEW_BPM
+const PREVIEW_BPM = 120;
+let simPhase = 0;
+let simLast = 0;
+const animTask = new Task(function () { mgraphics.redraw(); });
+let animOn = false;
 
 // macchie del riverbero: quante sono e quanto lentamente derivano (rad/s)
 const BLOBS = 10;
@@ -277,13 +293,35 @@ function paint() {
 	mgraphics.fill();
 
 	// --- SORGENTE: dal gen~ se l'audio gira, altrimenti dai parametri ---
-	// a audio fermo: posizione manuale, o il punto di fase 0 dell'orbita (davanti al centro)
+	// angolo dell'orbita come nel gen~: 0 = davanti al centro, positivo = orario
 	const c = polar(p.azimuth, p.distance);
 	const live = (Date.now() - lastGen) < STALE_MS;
-	const rNow = (p.motion > 0) ? p.radius : 0;
-	const xNow = live ? cur.x : c[0];
-	const yNow = live ? cur.y : c[1] + rNow;
+	const orbiting = p.motion > 0 && p.radius > 0;
+	const k = (p.direction > 0.5) ? -1 : 1;
+	let ang = 0;
+
+	// a audio fermo l'orbita gira in anteprima: libera a Rate Hz, a tempo un giro ogni
+	// sync_beats beat a PREVIEW_BPM (con l'audio acceso comanda il gen~, transport compreso)
+	if (orbiting && !live) {
+		const now = Date.now();
+		const dt = simLast ? Math.min((now - simLast) * 0.001, 0.1) : 0;
+		simLast = now;
+		const hz = (p.motion > 1.5) ? PREVIEW_BPM / 60 / p.sync_beats : p.rate;
+		simPhase = (simPhase + hz * dt) % 1;
+		ang = Math.PI * 2 * simPhase * k;
+	}
+	else {
+		simLast = 0;
+	}
+	setPreview(orbiting && !live);
+
+	const rNow = orbiting ? p.radius : 0;
+	const xNow = live ? cur.x : c[0] + rNow * Math.sin(ang);
+	const yNow = live ? cur.y : c[1] + rNow * Math.cos(ang);
 	const pitchNow = live ? cur.pitch : 1;
+	if (orbiting && live) {
+		ang = Math.atan2(cur.x - c[0], cur.y - c[1]);
+	}
 
 	// --- RIVERBERO E ARIA: macchie blu e velo sotto gli anelli, poi angoli puliti ---
 	// il velo copre anche le macchie lontane: nel motore l'aria filtra anche la mandata
@@ -335,7 +373,7 @@ function paint() {
 	mgraphics.fill();
 
 	// --- ORBITA PREVISTA ---
-	if (p.motion > 0 && p.radius > 0) {
+	if (orbiting) {
 		color(C.orbit);
 		for (let i = 0; i <= 96; i++) {
 			const a = i / 96 * Math.PI * 2;
@@ -349,16 +387,31 @@ function paint() {
 		}
 		mgraphics.stroke();
 
-		// --- VERSO DELL'ORBITA: freccia sul punto davanti al centro ---
+		// --- VERSO E VELOCITA': freccia che viaggia lungo l'orbita davanti alla sorgente ---
+		// orbita troppo piccola sullo schermo: la freccia gira su un cerchietto guida attorno al centro
+		const sc0 = toScreen(g, c[0], c[1]);
+		const sFront = toScreen(g, c[0], c[1] + p.radius);
+		const small = Math.hypot(sFront[0] - sc0[0], sFront[1] - sc0[1]) < ARROW_MIN_PX;
+		const orbitPt = function (a) {
+			if (small) {
+				return [sc0[0] + ARROW_MIN_PX * Math.sin(a), sc0[1] - ARROW_MIN_PX * Math.cos(a)];
+			}
+			return toScreen(g, c[0] + p.radius * Math.sin(a), c[1] + p.radius * Math.cos(a));
+		};
+		if (small) {
+			color(C.orbit);
+			mgraphics.arc(sc0[0], sc0[1], ARROW_MIN_PX, 0, Math.PI * 2);
+			mgraphics.stroke();
+		}
+
 		// tangente misurata sullo schermo, cosi' segue la scala logaritmica
-		const k = (p.direction > 0.5) ? -1 : 1;
+		const aA = ang + k * ARROW_LEAD;
 		const da = 0.08;
-		const sa = toScreen(g, c[0] + p.radius * Math.sin(-k * da), c[1] + p.radius * Math.cos(-k * da));
-		const sb = toScreen(g, c[0] + p.radius * Math.sin(k * da), c[1] + p.radius * Math.cos(k * da));
-		const s0 = toScreen(g, c[0], c[1] + p.radius);
-		const s1 = toScreen(g, c[0], c[1]);
+		const sa = orbitPt(aA - k * da);
+		const sb = orbitPt(aA + k * da);
+		const s0 = orbitPt(aA);
 		const tl = Math.hypot(sb[0] - sa[0], sb[1] - sa[1]);
-		if (tl > 1e-6 && Math.hypot(s0[0] - s1[0], s0[1] - s1[1]) > 8) {
+		if (tl > 1e-6) {
 			const tx = (sb[0] - sa[0]) / tl;
 			const ty = (sb[1] - sa[1]) / tl;
 			color(C.orbitArrow);
@@ -439,6 +492,21 @@ function distance(v) { p.distance = v; mgraphics.redraw(); }
 function width(v) { p.width = v; mgraphics.redraw(); }
 function radius(v) { p.radius = v; mgraphics.redraw(); }
 function motion(v) { p.motion = v; mgraphics.redraw(); }
+function rate(v) { p.rate = v; }
+function sync_beats(v) { p.sync_beats = Math.max(v, 0.0625); }
+
+// --- TIMER DELL'ANTEPRIMA: ridisegna a 30 fps solo ad audio fermo con l'orbita accesa ---
+function setPreview(on) {
+	if (on && !animOn) {
+		animTask.interval = 33;
+		animTask.repeat();
+		animOn = true;
+	}
+	else if (!on && animOn) {
+		animTask.cancel();
+		animOn = false;
+	}
+}
 function direction(v) { p.direction = v; mgraphics.redraw(); }
 function reverb(v) { p.reverb = v; mgraphics.redraw(); }
 function air(v) { p.air = v; mgraphics.redraw(); }
