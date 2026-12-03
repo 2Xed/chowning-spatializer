@@ -1,189 +1,195 @@
 {
-	"patcher" : 	{
-		"fileversion" : 1,
-		"appversion" : 		{
-			"major" : 9,
-			"minor" : 0,
-			"revision" : 8,
-			"architecture" : "x64",
-			"modernui" : 1
-		}
-,
-		"classnamespace" : "dsp.gen",
-		"rect" : [ 34.0, 77.0, 1468.0, 705.0 ],
-		"gridsize" : [ 15.0, 15.0 ],
-		"boxes" : [ 			{
-				"box" : 				{
-					"id" : "obj-9",
-					"maxclass" : "newobj",
-					"numinlets" : 1,
-					"numoutlets" : 0,
-					"patching_rect" : [ 555.0, 595.0, 35.0, 22.0 ],
-					"text" : "out 4"
-				}
-
-			}
-, 			{
-				"box" : 				{
-					"id" : "obj-8",
-					"maxclass" : "newobj",
-					"numinlets" : 1,
-					"numoutlets" : 0,
-					"patching_rect" : [ 386.666666666666686, 595.0, 35.0, 22.0 ],
-					"text" : "out 3"
-				}
-
-			}
-, 			{
-				"box" : 				{
-					"id" : "obj-5",
-					"maxclass" : "newobj",
-					"numinlets" : 1,
-					"numoutlets" : 0,
-					"patching_rect" : [ 218.333333333333343, 595.0, 35.0, 22.0 ],
-					"text" : "out 2"
-				}
-
-			}
-, 			{
-				"box" : 				{
-					"id" : "obj-3",
-					"maxclass" : "newobj",
-					"numinlets" : 0,
-					"numoutlets" : 1,
-					"outlettype" : [ "" ],
-					"patching_rect" : [ 555.0, 14.0, 28.0, 22.0 ],
-					"text" : "in 4"
-				}
-
-			}
-, 			{
-				"box" : 				{
-					"id" : "obj-7",
-					"maxclass" : "newobj",
-					"numinlets" : 0,
-					"numoutlets" : 1,
-					"outlettype" : [ "" ],
-					"patching_rect" : [ 386.666666666666686, 14.0, 28.0, 22.0 ],
-					"text" : "in 3"
-				}
-
-			}
-, 			{
-				"box" : 				{
-					"code" : "// --- PARAMETERS ---\r\nParam speed_of_sound(343.4);\r\nParam room_size(1);\r\nParam dist_min(1.0);\r\nParam dist_max(100.0);\r\nParam smooth_time(2000); \r\n\r\n// --- BUFFER AUDIO (SAFE MODE) ---\r\n// 192.000 sample for internal buffer calculation\r\nDelay memL(192000);\r\nDelay memR(192000);\r\n\r\n// --- 1. INPUT AND SMOOTHING ---\r\n// Normalized input 0.0 - 1.0 \r\nctrl_dist = slide(clip(in3, 0.0, 1.0), smooth_time, smooth_time);\r\nctrl_pan = slide(clip(in4, 0.0, 1.0), smooth_time, smooth_time);\r\n\r\n// --- 2. MATH FORMULA ---\r\n// Logarithmic Distance\r\ndist_log = dist_min * pow((dist_max / dist_min), ctrl_dist);\r\n\r\n// Panning Constant Power (PI * 0.5 = 90 degrees)\r\nrads = ctrl_pan * (PI * 0.5);\r\nbal_L = cos(rads);\r\nbal_R = sin(rads);\r\n\r\n// --- 3. AUDIO ENGINE ---\r\n// Samplerate hosting (Ableton) (44.1k, 48k, 96k...)\r\ndelay_time = (dist_log / speed_of_sound) * samplerate;\r\n\r\n// CUBIC INTERPOLATION\r\nsigL_shifted = memL.read(delay_time, interp=\"cubic\");\r\nmemL.write(in1);\r\n\r\nsigR_shifted = memR.read(delay_time, interp=\"cubic\");\r\nmemR.write(in2);\r\n\r\n// --- 4. PHYSICAL GAIN ---\r\ng_direct = 1.0 / dist_log;\r\n\r\n// Global Reverb (Diffuse) and Local (Directional)\r\ng_rev_global = (1.0 / sqrt(dist_log)) * (1.0 / dist_log) * room_size;\r\ng_rev_local = (1.0 / sqrt(dist_log)) * (1.0 - (1.0 / dist_log)) * room_size;\r\n\r\n// --- 5. MIXING ---\r\n// Dry Signal\r\ndry_L = sigL_shifted * g_direct * bal_L;\r\ndry_R = sigR_shifted * g_direct * bal_R;\r\n\r\n// Wet Send (Aux)\r\nmix_mono = (sigL_shifted + sigR_shifted) * (1.0 / sqrt(2.0));\r\n\r\nwet_send_L = (mix_mono * g_rev_global) + (sigL_shifted * g_rev_local * bal_L);\r\nwet_send_R = (mix_mono * g_rev_global) + (sigR_shifted * g_rev_local * bal_R);\r\n\r\n// --- 6. OUTPUT ---\r\nout1 = dry_L;      // Audio To -> Master\r\nout2 = dry_R;      // Audio To -> Master\r\nout3 = wet_send_L; // Audio To -> Return Track (Reverb)\r\nout4 = wet_send_R; // Audio To -> Return Track (Reverb)",
-					"fontface" : 0,
-					"fontname" : "<Monospaced>",
-					"fontsize" : 12.0,
-					"id" : "obj-6",
-					"maxclass" : "codebox",
-					"numinlets" : 4,
-					"numoutlets" : 4,
-					"outlettype" : [ "", "", "", "" ],
-					"patching_rect" : [ 50.0, 97.0, 524.0, 446.0 ]
-				}
-
-			}
-, 			{
-				"box" : 				{
-					"id" : "obj-1",
-					"maxclass" : "newobj",
-					"numinlets" : 0,
-					"numoutlets" : 1,
-					"outlettype" : [ "" ],
-					"patching_rect" : [ 50.0, 14.0, 28.0, 22.0 ],
-					"text" : "in 1"
-				}
-
-			}
-, 			{
-				"box" : 				{
-					"id" : "obj-2",
-					"maxclass" : "newobj",
-					"numinlets" : 0,
-					"numoutlets" : 1,
-					"outlettype" : [ "" ],
-					"patching_rect" : [ 218.333333333333343, 14.0, 28.0, 22.0 ],
-					"text" : "in 2"
-				}
-
-			}
-, 			{
-				"box" : 				{
-					"id" : "obj-4",
-					"maxclass" : "newobj",
-					"numinlets" : 1,
-					"numoutlets" : 0,
-					"patching_rect" : [ 50.0, 595.0, 35.0, 22.0 ],
-					"text" : "out 1"
-				}
-
-			}
- ],
-		"lines" : [ 			{
-				"patchline" : 				{
-					"destination" : [ "obj-6", 0 ],
-					"source" : [ "obj-1", 0 ]
-				}
-
-			}
-, 			{
-				"patchline" : 				{
-					"destination" : [ "obj-6", 1 ],
-					"source" : [ "obj-2", 0 ]
-				}
-
-			}
-, 			{
-				"patchline" : 				{
-					"destination" : [ "obj-6", 3 ],
-					"source" : [ "obj-3", 0 ]
-				}
-
-			}
-, 			{
-				"patchline" : 				{
-					"destination" : [ "obj-4", 0 ],
-					"source" : [ "obj-6", 0 ]
-				}
-
-			}
-, 			{
-				"patchline" : 				{
-					"destination" : [ "obj-5", 0 ],
-					"source" : [ "obj-6", 1 ]
-				}
-
-			}
-, 			{
-				"patchline" : 				{
-					"destination" : [ "obj-8", 0 ],
-					"source" : [ "obj-6", 2 ]
-				}
-
-			}
-, 			{
-				"patchline" : 				{
-					"destination" : [ "obj-9", 0 ],
-					"source" : [ "obj-6", 3 ]
-				}
-
-			}
-, 			{
-				"patchline" : 				{
-					"destination" : [ "obj-6", 2 ],
-					"source" : [ "obj-7", 0 ]
-				}
-
-			}
- ],
-		"saved_attribute_attributes" : 		{
-			"default_plcolor" : 			{
-				"expression" : ""
-			}
-
-		}
-
-	}
-
+    "patcher": {
+        "fileversion": 1,
+        "appversion": {
+            "major": 9,
+            "minor": 2,
+            "revision": 0,
+            "architecture": "x64",
+            "modernui": 1
+        },
+        "classnamespace": "dsp.gen",
+        "rect": [ 34.0, 77.0, 1852.0, 921.0 ],
+        "boxes": [
+            {
+                "box": {
+                    "id": "in1",
+                    "maxclass": "newobj",
+                    "numinlets": 0,
+                    "numoutlets": 1,
+                    "outlettype": [ "" ],
+                    "patching_rect": [ 50.0, 14.0, 28.0, 22.0 ],
+                    "text": "in 1"
+                }
+            },
+            {
+                "box": {
+                    "id": "in2",
+                    "maxclass": "newobj",
+                    "numinlets": 0,
+                    "numoutlets": 1,
+                    "outlettype": [ "" ],
+                    "patching_rect": [ 490.5, 14.0, 28.0, 22.0 ],
+                    "text": "in 2"
+                }
+            },
+            {
+                "box": {
+                    "id": "in3",
+                    "maxclass": "newobj",
+                    "numinlets": 0,
+                    "numoutlets": 1,
+                    "outlettype": [ "" ],
+                    "patching_rect": [ 931.0, 14.0, 28.0, 22.0 ],
+                    "text": "in 3"
+                }
+            },
+            {
+                "box": {
+                    "code": "// chowning_simulation.gendsp\r\n// Chowning (1977) \"The Simulation of Moving Sound Sources\", versione stereo.\r\n// diretto 1/D, riverbero 1/sqrt(D) diviso in globale (1/D) e locale (1 - 1/D),\r\n// Doppler da linea di ritardo, legge angolare del paper sulla coppia frontale.\r\n// assi: x = destra, y = davanti, ascoltatore in (0,0), distanze in unita' di L\r\n// (D = 1 sul confine dello spazio d'ascolto), azimut in gradi, positivo = destra.\r\n// in1/in2 audio L/R, in3 fase 0..1 per beat (phasor~ 4n @lock 1)\r\n// out1/out2 diretto L/R, out3/out4 mandata riverbero L/R\r\n// out5/out6 posizione x/y attuale, out7 rapporto di pitch del Doppler\r\n\r\n// ---------------------------------------------------------------------------\r\n// FUNZIONI\r\n// ---------------------------------------------------------------------------\r\n\r\n// guadagni sinistro/destro per una posizione p (0 = CH2 sinistro, 1 = CH1 destro)\r\n// k: 0 = tangente (paper), 1 = lineare (paper), 2 = potenza costante\r\npan_gains(p, k) {\r\n\tgr = p;\r\n\tgl = 1 - p;\r\n\tif (k < 0.5) {\r\n\t\t// --- TANGENTE: (1 + tan(theta - 45)) / 2 ---\r\n\t\tgr = 0.5 * (1 + tan((p - 0.5) * pi * 0.5));\r\n\t\tgl = 1 - gr;\r\n\t}\r\n\telse if (k > 1.5) {\r\n\t\t// --- POTENZA COSTANTE ---\r\n\t\tgr = sin(p * pi * 0.5);\r\n\t\tgl = cos(p * pi * 0.5);\r\n\t}\r\n\treturn gl, gr;\r\n}\r\n\r\n// ---------------------------------------------------------------------------\r\n// DICHIARAZIONI\r\n// ---------------------------------------------------------------------------\r\n\r\n// posizione manuale, o centro dell'orbita: azimut in gradi, distanza in unita' di L\r\nParam azimuth(0, min=-180, max=180);\r\nParam distance(2, min=1, max=100);\r\n\r\n// apertura in gradi fra le sorgenti virtuali L e R (0 = sorgente puntiforme del paper)\r\n// legge angolare: 0 = tangente, 1 = lineare, 2 = potenza costante\r\nParam width(0, min=0, max=90);\r\nParam pan_law(0, min=0, max=2);\r\n\r\n// percentuale mandata ai riverberatori (blocco 41 della Fig. 7)\r\nParam reverb(50, min=0, max=100);\r\n\r\n// propagazione: 0 = niente ritardo, 1 = solo Doppler (ritardo da D = 1), 2 = ritardo completo\r\n// unit_l = L in metri (nel paper 20 piedi): scala ritardo, Doppler e aria\r\nParam propagation(1, min=0, max=2);\r\nParam unit_l(6.1, min=0.5, max=20);\r\n\r\n// assorbimento dell'aria in percento (0 = spento, 100 = stima a 20 gradi)\r\n// assestamento della posizione in ms (circa il 95% del salto)\r\nParam air(0, min=0, max=100);\r\nParam smooth(50, min=0, max=2000);\r\n\r\n// movimento: 0 = manuale, 1 = orbita libera (rate in Hz), 2 = orbita a tempo (periodo in beat)\r\n// raggio in unita' di L, direction 0 = orario come nella Fig. 2, 1 = antiorario\r\nParam motion(0, min=0, max=2);\r\nParam radius(2, min=0, max=50);\r\nParam rate(0.5, min=0.01, max=10);\r\nParam sync_beats(4, min=0.0625, max=64);\r\nParam direction(0, min=0, max=1);\r\n\r\n// posizione del transport in beat (da plugsync~), riallinea il conteggio dei beat\r\n// snap: a ogni cambio di valore la posizione salta al bersaglio senza glissato\r\nParam song_beat(0);\r\nParam snap(0);\r\n\r\n// linee di ritardo: 6 secondi (2000 m a 343.4 m/s, il massimo di 100 L con L = 20 m)\r\nDelay memL(samplerate * 6);\r\nDelay memR(samplerate * 6);\r\n\r\n// filtri a due poli del centro (x, y) e del raggio\r\nHistory cx1(0);\r\nHistory cx2(0);\r\nHistory cy1(2);\r\nHistory cy2(2);\r\nHistory r1(0);\r\nHistory r2(0);\r\n\r\n// ritardo attuale in campioni, passa-basso dell'aria, fase libera e conteggio dei beat\r\nHistory tau(2);\r\nHistory lpL(0);\r\nHistory lpR(0);\r\nHistory ph_free(0);\r\nHistory ph_prev(0);\r\nHistory beat_cnt(0);\r\n\r\n// rilevatori di salto: primo campione, snap e cambio del modo di propagazione\r\nHistory first(1);\r\nHistory snap_prev(0);\r\nHistory prop_prev(1);\r\n\r\n// ---------------------------------------------------------------------------\r\n// ESPRESSIONI\r\n// ---------------------------------------------------------------------------\r\n\r\n// --- BERSAGLIO ---\r\n// centro in cartesiane dall'azimut e dalla distanza\r\naz = azimuth * (pi / 180);\r\ntcx = distance * sin(az);\r\ntcy = distance * cos(az);\r\ntr = (motion > 0.5) * radius;\r\n\r\n// --- FASE DELL'ORBITA ---\r\n// libera: integra rate; a tempo: beat contati + fase del beat, diviso il periodo\r\nph_free = wrap(ph_free + rate / samplerate, 0, 1);\r\nph_beat = in3;\r\nif (ph_beat < ph_prev - 0.5) {\r\n\tbeat_cnt = beat_cnt + 1;\r\n}\r\n// a meta' beat il conteggio si riallinea al transport (lontano dal giro della fase)\r\nif (ph_beat > 0.4 && ph_beat < 0.6) {\r\n\tbeat_cnt = floor(song_beat);\r\n}\r\nph_prev = ph_beat;\r\nph_sync = wrap((beat_cnt + ph_beat) / sync_beats, 0, 1);\r\nph_orb = (motion > 1.5) ? ph_sync : ph_free;\r\nang = twopi * ph_orb * ((direction > 0.5) ? -1 : 1);\r\n\r\n// --- SALTI SENZA GLISSATO ---\r\n// primo campione e messaggio snap: filtri e ritardo ripartono dal bersaglio\r\njump = (first > 0) || (snap != snap_prev);\r\nfirst = 0;\r\nsnap_prev = snap;\r\nif (jump) {\r\n\tcx1 = tcx;\r\n\tcx2 = tcx;\r\n\tcy1 = tcy;\r\n\tcy2 = tcy;\r\n\tr1 = tr;\r\n\tr2 = tr;\r\n}\r\n\r\n// --- LEVIGATURA A DUE POLI ---\r\n// due poli uguali: la velocita' resta continua e il Doppler non fa gradini\r\nk_s = 1 - exp(-4.744 / max(smooth * 0.001 * samplerate, 1));\r\ncx1 = cx1 + k_s * (tcx - cx1);\r\ncx2 = cx2 + k_s * (cx1 - cx2);\r\ncy1 = cy1 + k_s * (tcy - cy1);\r\ncy2 = cy2 + k_s * (cy1 - cy2);\r\nr1 = r1 + k_s * (tr - r1);\r\nr2 = r2 + k_s * (r1 - r2);\r\n\r\n// il cerchio si aggiunge dopo la levigatura, cosi' resta un cerchio vero anche veloce\r\npx = cx2 + r2 * sin(ang);\r\npy = cy2 + r2 * cos(ang);\r\n\r\n// --- DISTANZA ---\r\n// dentro lo spazio d'ascolto (D < 1) il paper non definisce nulla: si resta sul confine\r\nd = max(sqrt(px * px + py * py), 1);\r\ninv_d = 1 / d;\r\n\r\n// --- ANGOLO ---\r\n// sorgenti virtuali ruotate di -width/2 e +width/2 attorno all'ascoltatore;\r\n// x / max(D, 1): passando sopra l'ascoltatore la sorgente scivola al centro\r\nhw = width * (pi / 360);\r\ncw = cos(hw);\r\nsw = sin(hw);\r\nsinL = clamp((px * cw - py * sw) * inv_d, -1, 1);\r\nsinR = clamp((px * cw + py * sw) * inv_d, -1, 1);\r\n\r\n// asin ripiega il retro sul davanti (CH4 sommato a CH1, CH3 a CH2),\r\n// poi il quadrante frontale di 90 gradi diventa p da 0 a 1\r\npL = clamp(asin(sinL) * (2 / pi) + 0.5, 0, 1);\r\npR = clamp(asin(sinR) * (2 / pi) + 0.5, 0, 1);\r\n\r\n// --- GUADAGNI DEL PAPER ---\r\n// diretto 1/D; riverbero totale reverb/sqrt(D), globale * 1/D, locale * (1 - 1/D)\r\ng_dir = inv_d;\r\ng_rev = reverb * 0.01 / sqrt(d);\r\ng_glob = g_rev * inv_d;\r\ng_loc = g_rev * (1 - inv_d);\r\n\r\n// --- RITARDO DI PROPAGAZIONE ---\r\n// metri = D * L; in modo Doppler si toglie il tratto fino al confine; 2 campioni minimi per la cubica\r\nd_m = d * unit_l;\r\noff_m = (propagation < 1.5) ? unit_l : 0;\r\ntau_s = (propagation < 0.5) ? 0 : (d_m - off_m) / 343.4 * samplerate;\r\ntau_t = clamp(tau_s + 2, 2, samplerate * 6 - 8);\r\n\r\n// --- LIMITE DI VELOCITA' ---\r\n// il ritardo cambia al massimo di 0.5 campioni per campione: pitch fra 0.5x e 1.5x,\r\n// mai al contrario; cambio di modo o snap = salto diretto\r\n// il rapporto di pitch per il display vale 1 sui salti\r\ndtau = clamp(tau_t - tau, -0.5, 0.5);\r\nif (jump || propagation != prop_prev) {\r\n\tdtau = 0;\r\n\ttau = tau_t;\r\n}\r\nelse {\r\n\ttau = tau + dtau;\r\n}\r\nprop_prev = propagation;\r\nratio = 1 - dtau;\r\n\r\n// --- DOPPLER ---\r\nmemL.write(in1);\r\nmemR.write(in2);\r\nsL = memL.read(tau, interp=\"cubic\");\r\nsR = memR.read(tau, interp=\"cubic\");\r\n\r\n// --- ASSORBIMENTO DELL'ARIA ---\r\n// passa-basso a un polo, taglio 55.4 kHz / sqrt(metri): circa 5.5 kHz a 100 m\r\nfc = 55400 / sqrt(max(d_m * air * 0.01, 1e-9));\r\nk_a = 1 - exp(-twopi * fc / samplerate);\r\nlpL = fixdenorm(lpL + k_a * (sL - lpL));\r\nlpR = fixdenorm(lpR + k_a * (sR - lpR));\r\n\r\n// --- PANORAMICA ---\r\n// ogni sorgente virtuale con la sua legge; il globale esce uguale dai due canali\r\n// con il guadagno che la legge da' al centro\r\nlL, lR = pan_gains(pL, pan_law);\r\nrL, rR = pan_gains(pR, pan_law);\r\ngc, gc_r = pan_gains(0.5, pan_law);\r\nmixL = lpL * lL + lpR * rL;\r\nmixR = lpL * lR + lpR * rR;\r\nmono = (lpL + lpR) * gc;\r\n\r\n// ---------------------------------------------------------------------------\r\n// USCITE\r\n// ---------------------------------------------------------------------------\r\n\r\n// diretto verso il master, mandata verso la return del riverbero\r\nout1 = mixL * g_dir;\r\nout2 = mixR * g_dir;\r\nout3 = mono * g_glob + mixL * g_loc;\r\nout4 = mono * g_glob + mixR * g_loc;\r\n\r\n// posizione e pitch per il display\r\nout5 = px;\r\nout6 = py;\r\nout7 = ratio;",
+                    "fontface": 0,
+                    "fontname": "<Monospaced>",
+                    "fontsize": 12.0,
+                    "id": "code",
+                    "maxclass": "codebox",
+                    "numinlets": 3,
+                    "numoutlets": 7,
+                    "outlettype": [ "", "", "", "", "", "", "" ],
+                    "patching_rect": [ 50.0, 60.0, 900.0, 700.0 ]
+                }
+            },
+            {
+                "box": {
+                    "id": "out1",
+                    "maxclass": "newobj",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 50.0, 790.0, 35.0, 22.0 ],
+                    "text": "out 1"
+                }
+            },
+            {
+                "box": {
+                    "id": "out2",
+                    "maxclass": "newobj",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 196.83333333333334, 790.0, 35.0, 22.0 ],
+                    "text": "out 2"
+                }
+            },
+            {
+                "box": {
+                    "id": "out3",
+                    "maxclass": "newobj",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 343.6666666666667, 790.0, 35.0, 22.0 ],
+                    "text": "out 3"
+                }
+            },
+            {
+                "box": {
+                    "id": "out4",
+                    "maxclass": "newobj",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 490.5, 790.0, 35.0, 22.0 ],
+                    "text": "out 4"
+                }
+            },
+            {
+                "box": {
+                    "id": "out5",
+                    "maxclass": "newobj",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 637.3333333333334, 790.0, 35.0, 22.0 ],
+                    "text": "out 5"
+                }
+            },
+            {
+                "box": {
+                    "id": "out6",
+                    "maxclass": "newobj",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 784.1666666666666, 790.0, 35.0, 22.0 ],
+                    "text": "out 6"
+                }
+            },
+            {
+                "box": {
+                    "id": "out7",
+                    "maxclass": "newobj",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 931.0, 790.0, 35.0, 22.0 ],
+                    "text": "out 7"
+                }
+            }
+        ],
+        "lines": [
+            {
+                "patchline": {
+                    "destination": [ "out1", 0 ],
+                    "source": [ "code", 0 ]
+                }
+            },
+            {
+                "patchline": {
+                    "destination": [ "out2", 0 ],
+                    "source": [ "code", 1 ]
+                }
+            },
+            {
+                "patchline": {
+                    "destination": [ "out3", 0 ],
+                    "source": [ "code", 2 ]
+                }
+            },
+            {
+                "patchline": {
+                    "destination": [ "out4", 0 ],
+                    "source": [ "code", 3 ]
+                }
+            },
+            {
+                "patchline": {
+                    "destination": [ "out5", 0 ],
+                    "source": [ "code", 4 ]
+                }
+            },
+            {
+                "patchline": {
+                    "destination": [ "out6", 0 ],
+                    "source": [ "code", 5 ]
+                }
+            },
+            {
+                "patchline": {
+                    "destination": [ "out7", 0 ],
+                    "source": [ "code", 6 ]
+                }
+            },
+            {
+                "patchline": {
+                    "destination": [ "code", 0 ],
+                    "source": [ "in1", 0 ]
+                }
+            },
+            {
+                "patchline": {
+                    "destination": [ "code", 1 ],
+                    "source": [ "in2", 0 ]
+                }
+            },
+            {
+                "patchline": {
+                    "destination": [ "code", 2 ],
+                    "source": [ "in3", 0 ]
+                }
+            }
+        ]
+    }
 }
