@@ -15,7 +15,7 @@ between the loudspeakers, Doppler shift), plus air absorption.
 2. Put a reverb at 100% wet on a Return track, then select that Return under **Reverb Send** in the device.
 3. Drag the source on the display, or turn on **Orbit**.
 
-Tested on Ableton Live 12.4.1 (Windows 11): about 1-2% CPU.
+Tested on Ableton Live 12.4.1 (Windows 11): about 1-2% CPU usage.
 
 ## Controls
 
